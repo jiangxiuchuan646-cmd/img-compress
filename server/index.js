@@ -33,8 +33,10 @@ const upload = multer({
   },
 });
 
+// === API 路由（必须在静态文件之前） ===
+
 // 健康检查
-app.get('/', (req, res) => {
+app.get('/api', (req, res) => {
   res.json({ status: 'ok', service: '图片压缩 API' });
 });
 
@@ -128,7 +130,18 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: '服务器内部错误' });
 });
 
+// === 生产环境：前端静态文件（API 路由之后） ===
+const clientDistPath = path.join(__dirname, '..', 'client', 'dist');
+if (fs.existsSync(clientDistPath)) {
+  app.use(express.static(clientDistPath));
+  // SPA 回退：所有非 API 路由返回 index.html
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(clientDistPath, 'index.html'));
+  });
+  console.log('📦 前端服务: ' + clientDistPath);
+}
+
 app.listen(PORT, () => {
-  console.log(`🖼️  图片压缩服务器已启动: http://localhost:${PORT}`);
+  console.log(`🖼️  服务已启动: http://localhost:${PORT}`);
   console.log(`📌 压缩接口: POST http://localhost:${PORT}/api/compress`);
 });
